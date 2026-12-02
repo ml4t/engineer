@@ -20,7 +20,7 @@ broker. They share the data, artifact, and lifecycle contracts in
 [Machine Learning for Trading, 3rd Edition](https://github.com/stefan-jansen/machine-learning-for-trading).
 
 ![The six ML4T libraries arranged as one left-to-right workflow: market data, feature and label
-engineering, modeling, signal and strategy evaluation, backtesting, and live deployment](docs/images/ml4t_ecosystem_workflow_color.png)
+engineering, modeling, signal and strategy evaluation, backtesting, and live deployment](https://raw.githubusercontent.com/ml4t/engineer/00a9e6e216107180a70b7a68cc9de3807610cf33/docs/images/ml4t_ecosystem_workflow_color.png)
 
 | Stage | Library | What it does |
 |---|---|---|
