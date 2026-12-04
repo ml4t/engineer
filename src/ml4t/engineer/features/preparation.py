@@ -74,10 +74,16 @@ def prepare_feature_panel(
     filled. A final screen runs only after all values and eligibility are computed.
     Cross-sectional transforms operate on the resulting eligible population.
 
-    append_only computes every feature once over the whole history instead of once
-    per decision. It requires features and input_mask that read no later row, no
-    history_decision_time_col, and every row up to a decision known by that
-    decision; the panel then equals the per-decision one.
+    append_only computes each feature once over the supplied history. Select
+    source revisions and the adjustment perspective before calling it. Use the
+    default path with history_decision_time_col for decision-specific snapshots.
+    Adding, removing or changing rows after an observation cutoff must leave
+    earlier feature values and input-mask results unchanged for every asset.
+    Features must use their declared finite row lookbacks. Stateful input-mask
+    expressions must group by entity, for example with over("asset"). Future
+    shifts, centered windows and whole-history aggregates violate this contract.
+    The function checks for late publications. Expression causality is the
+    caller's responsibility.
     """
     if not features or set(features) != set(lookbacks):
         raise ValueError("Declare the same nonempty feature names and lookbacks")

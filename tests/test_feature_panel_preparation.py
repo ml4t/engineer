@@ -207,6 +207,30 @@ def test_append_only_history_gives_the_per_decision_panel(lazy, frame, options):
     assert_frame_equal(fast, exact)
 
 
+@pytest.mark.parametrize("lazy", [False, True])
+def test_append_only_grouped_mask_cannot_read_future_rows_from_another_asset(lazy):
+    requested = decisions().head(1)
+    observed = history().filter(pl.col("timestamp") <= DAYS[2])
+    full = history().with_columns(
+        pl.when((pl.col("asset") == "A") & (pl.col("timestamp") == DAYS[3]))
+        .then(1000.0)
+        .otherwise(pl.col("close"))
+        .alias("close")
+    )
+    rising = pl.col("close") > pl.col("close").shift().over("asset").fill_null(0)
+
+    expected = prepare(observed, decisions=requested, input_mask=rising)
+    actual = prepare(
+        full.lazy() if lazy else full,
+        decisions=requested,
+        input_mask=rising,
+        append_only=True,
+    )
+
+    assert expected["average"].to_list() == [2.0, 20.0]
+    assert_frame_equal(actual.collect() if lazy else actual, expected)
+
+
 def test_append_only_refuses_a_row_published_after_a_decision_it_precedes():
     delayed = history().with_columns(
         pl.when((pl.col("asset") == "A") & (pl.col("timestamp") == DAYS[1]))
