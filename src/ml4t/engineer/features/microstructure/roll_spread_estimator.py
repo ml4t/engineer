@@ -9,7 +9,7 @@ from ml4t.engineer.core.validation import (
 @feature(
     name="roll_spread_estimator",
     category="microstructure",
-    description="Roll Spread Estimator - bid-ask spread from price covariances",
+    description="Roll effective bid-ask spread estimate in input price units",
     normalized=False,
     formula="",
     ta_lib_compatible=False,
@@ -18,7 +18,8 @@ def roll_spread_estimator(close: pl.Expr | str, period: int = 20) -> pl.Expr:
     """Estimate bid-ask spread using Roll's model.
 
     Roll's model estimates the effective spread from price changes,
-    useful when quote data is not available.
+    useful when quote data is not available. For example, prices in
+    dollars yield a spread in dollars.
 
     Formula: spread = 2 * sqrt(-cov(Δp_t, Δp_{t-1}))
 
@@ -32,7 +33,8 @@ def roll_spread_estimator(close: pl.Expr | str, period: int = 20) -> pl.Expr:
     Returns
     -------
     pl.Expr
-        Estimated bid-ask spread, null for an unobserved covariance window
+        Estimated effective spread in the same units as `close`, with nulls
+        until a complete covariance window is available
 
     Raises
     ------

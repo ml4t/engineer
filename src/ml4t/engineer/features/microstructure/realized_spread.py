@@ -9,7 +9,7 @@ from ml4t.engineer.core.validation import (
 @feature(
     name="realized_spread",
     category="microstructure",
-    description="Realized Spread - measures post-trade price reversion",
+    description="Rolling close-to-range midpoint displacement as a fraction of the midpoint",
     normalized=False,
     formula="",
     ta_lib_compatible=False,
@@ -20,9 +20,13 @@ def realized_spread(
     close: pl.Expr | str,
     period: int = 20,
 ) -> pl.Expr:
-    """Calculate realized spread based on high-low range.
+    """Measure how far each close is from its bar's high-low midpoint.
 
-    A simple but effective measure of trading costs and liquidity.
+    For each bar, compute `2 * abs(close - midpoint) / midpoint`, where
+    `midpoint = (high + low) / 2`, then take the rolling mean.
+    The legacy name is retained for compatibility. Use this feature for
+    OHLC price displacement. Realized bid-ask spread requires signed
+    trades and quote midpoints observed after execution.
 
     Parameters
     ----------
@@ -34,7 +38,7 @@ def realized_spread(
     Returns
     -------
     pl.Expr
-        Realized spread estimate
+        Dimensionless rolling average of the relative displacement
 
     Raises
     ------
@@ -50,9 +54,6 @@ def realized_spread(
     low = pl.col(low) if isinstance(low, str) else low
     close = pl.col(close) if isinstance(close, str) else close
 
-    # Realized spread = 2 * |close - midpoint|
     midpoint = (high + low) / 2
-    spread = 2 * (close - midpoint).abs() / midpoint
-
-    # Rolling average
-    return spread.rolling_mean(period)
+    displacement = 2 * (close - midpoint).abs() / midpoint
+    return displacement.rolling_mean(period)

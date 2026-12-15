@@ -110,8 +110,9 @@ results = feature_catalog.search("volatility estimator")
 results = feature_catalog.search("trend strength")
 # [("trend_intensity_index", 0.92), ("adx", 0.78), ...]
 
-results = feature_catalog.search("spread")
-# [("realized_spread", 1.30), ("roll_spread_estimator", 1.30)]
+results = feature_catalog.search("range midpoint displacement")
+info = feature_catalog.describe("realized_spread")
+# The legacy name identifies an OHLC displacement feature.
 ```
 
 Returns a list of `(feature_name, relevance_score)` tuples, sorted by relevance.

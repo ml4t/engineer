@@ -10,8 +10,8 @@ market quality rather than just price direction.
 |--------|---------|
 | `kyle_lambda.py` | Kyle price-impact coefficient |
 | `amihud_illiquidity.py` | illiquidity from return per dollar volume |
-| `roll_spread_estimator.py` | spread estimation from return covariance |
-| `realized_spread.py` | realized spread and reversal-based cost proxy |
+| `roll_spread_estimator.py` | effective spread estimation from the serial covariance of price changes |
+| `realized_spread.py` | relative close displacement from the bar's high-low midpoint (legacy name) |
 | `effective_tick_rule.py` | trade-sign inference from price moves |
 | `order_flow_imbalance.py` | buy/sell pressure imbalance |
 | `price_impact_ratio.py` | impact relative to traded size |
@@ -25,7 +25,7 @@ market quality rather than just price direction.
 ## Practical Anchors
 
 - liquidity proxies: `kyle_lambda`, `amihud_illiquidity`
-- spread proxies: `roll_spread_estimator`, `realized_spread`
+- effective spread estimation: `roll_spread_estimator`
 - order-flow signals: `order_flow_imbalance`, `effective_tick_rule`
 - quote and book-state signals: `order_book.py`, `quote_stuffing_indicator`
 
