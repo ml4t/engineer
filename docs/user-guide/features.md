@@ -817,8 +817,8 @@ Market microstructure features from De Prado (2018) and empirical market microst
 |------|-------------|
 | `kyle_lambda` | Kyle's Lambda (price impact coefficient) |
 | `amihud_illiquidity` | Amihud illiquidity ratio |
-| `roll_spread_estimator` | Roll implied bid-ask spread |
-| `realized_spread` | Realized spread |
+| `roll_spread_estimator` | Roll effective bid-ask spread estimate in input price units |
+| `realized_spread` | Rolling relative displacement of the close from the bar's high-low midpoint (legacy name) |
 | `effective_tick_rule` | Effective tick rule classification |
 | `order_flow_imbalance` | Order flow imbalance |
 | `price_impact_ratio` | Price impact ratio |
@@ -830,6 +830,16 @@ Market microstructure features from De Prado (2018) and empirical market microst
 | `volume_at_price_ratio` | Volume at price ratio |
 | `volume_synchronicity` | Volume synchronicity |
 | `weighted_mid_price` | Weighted mid price |
+
+`realized_spread` averages `2 * abs(close - midpoint) / midpoint` over the rolling window, using
+`midpoint = (high + low) / 2` for each bar. Price movement within the bar can make this feature
+positive even with a zero quoted spread. Measuring realized bid-ask spread requires the trade price,
+trade direction, and a quote midpoint observed after execution. See the
+[SEC explanation of realized spread](https://www.sec.gov/files/rules/final/2024/34-99679.pdf#page=143).
+
+`roll_spread_estimator` uses the lag-one covariance of price changes under Roll's model. Input
+prices in dollars produce estimates in dollars. For a relative estimate, divide by a reference
+price in the same units.
 
 > **Book**: [Microstructure Features](https://github.com/stefan-jansen/machine-learning-for-trading/blob/d2edec54b1c7a6a9d7a97d8129eb05db4491e1eb/08_financial_features/02_microstructure_features.ipynb) calls Engineer's tick-rule and liquidity functions while teaching the wider workflow. [NASDAQ-100 Microstructure: Feature Engineering](https://github.com/stefan-jansen/machine-learning-for-trading/blob/d2edec54b1c7a6a9d7a97d8129eb05db4491e1eb/case_studies/nasdaq100_microstructure/03_financial_features.ipynb) calls `amihud_illiquidity` and implements other case-study features separately.
 

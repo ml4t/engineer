@@ -17,6 +17,7 @@ import numpy as np
 import polars as pl
 import pytest
 
+from ml4t.engineer import feature_catalog
 from ml4t.engineer.features.microstructure import (
     amihud_illiquidity,
     effective_tick_rule,
@@ -629,6 +630,18 @@ def test_tick_rule_logic(small_microstructure_data):
 # =============================================================================
 # Realized Spread Tests
 # =============================================================================
+
+
+def test_catalog_finds_legacy_feature_by_ohlc_displacement():
+    matches = feature_catalog.search("range midpoint displacement")
+
+    assert "realized_spread" in {name for name, _ in matches}
+
+
+def test_catalog_states_roll_spread_price_units():
+    description = feature_catalog.describe("roll_spread_estimator")["description"]
+
+    assert "input price units" in description
 
 
 def test_realized_spread_basic_functionality(sample_microstructure_data):
