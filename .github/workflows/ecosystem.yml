@@ -16,7 +16,7 @@ jobs:
   qualification:
     permissions:
       contents: read
-    uses: ml4t/ecosystem/.github/workflows/qualify-library.yml@__SHARED_CI_POLICY_PIN__
+    uses: ml4t/ecosystem/.github/workflows/qualify-library.yml@19a357686bb16cd8b1c2ec7366582f5d47136f57
     with:
       import-package: ml4t.engineer
       profile: weekly
