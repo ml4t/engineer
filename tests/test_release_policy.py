@@ -113,7 +113,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         "documentation",
     ]
     assert candidate_commands["Build source and wheel artifacts once"] == (
-        "uv build --out-dir candidate/dist"
+        'uv build --python "$PYTHON_VERSION" --out-dir candidate/dist --require-hashes --build-constraints "${{ runner.temp }}/dependency-audit/build-candidate.txt"'
     )
     version_step = next(
         step for step in candidate_steps if step.get("name") == "Set release candidate version"
@@ -228,14 +228,16 @@ def test_ci_audits_core_and_complete_locked_environments() -> None:
     steps = _load_workflow("ci.yml")["jobs"]["security"]["steps"]
     commands = {step["name"]: step["run"] for step in steps if "run" in step and "name" in step}
 
-    export = commands["Export locked environments"]
-    assert "--no-dev --no-emit-project" in export
-    assert "--all-extras --all-groups --no-emit-project" in export
-
     audit = commands["Audit runtime and contributor environments"]
-    assert audit.count("python -m pip_audit") == 2
-    assert "core.txt" in audit
-    assert "complete.txt" in audit
+    assert "python scripts/ci/dependency_audit.py" in audit
+    assert '--baseline-sha "$BASELINE_SHA"' in audit
+    assert '--release-version "$RELEASE_VERSION"' in audit
+    assert "--evaluator .ecosystem/scripts/dependency_audit.py" in audit
+    step = next(
+        step for step in steps if step.get("name") == "Retain unfiltered dependency audit evidence"
+    )
+    assert step["if"] == "always()"
+    assert step["with"]["if-no-files-found"] == "error"
 
 
 def test_core_dependency_requires_published_time_contract_v2() -> None:

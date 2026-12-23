@@ -65,24 +65,38 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ml4t/ecosystem
+          ref: 6a956c999a4e332f0d258cb474ffa841d74cd33e # shared dependency audit policy, 2026-12-23
+          path: .ecosystem
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
       - name: Set up Python
         run: uv python install ${{ env.PYTHON_VERSION }}
-      - name: Export locked environments
-        run: |
-          uv export --locked --no-dev --no-emit-project --no-hashes \
-            --output-file "${{ runner.temp }}/core.txt"
-          uv export --locked --all-extras --all-groups --no-emit-project --no-hashes \
-            --output-file "${{ runner.temp }}/complete.txt"
       - name: Audit runtime and contributor environments
-        run: |
-          uv run --with pip-audit python -m pip_audit \
-            --requirement "${{ runner.temp }}/core.txt" --progress-spinner off
-          uv run --with pip-audit python -m pip_audit \
-            --requirement "${{ runner.temp }}/complete.txt" --progress-spinner off
+        env:
+          BASELINE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: >-
+          uv run --no-project --python "$PYTHON_VERSION" --with pip-audit==2.10.1
+          python scripts/ci/dependency_audit.py
+          --baseline-sha "$BASELINE_SHA" --release-version "$RELEASE_VERSION"
+          --evaluator .ecosystem/scripts/dependency_audit.py
+          --output "${{ runner.temp }}/dependency-audit"
+      - name: Retain unfiltered dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-audit
+          path: |
+            ${{ runner.temp }}/dependency-audit/*.json
+            ${{ runner.temp }}/dependency-audit/*.txt
+          if-no-files-found: error
 
   coverage:
     name: Coverage
@@ -146,8 +160,15 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}
         run: echo "SETUPTOOLS_SCM_PRETEND_VERSION=$RELEASE_VERSION" >> "$GITHUB_ENV"
+      - name: Download audited build requirements
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dependency-audit
+          path: ${{ runner.temp }}/dependency-audit
       - name: Build source and wheel artifacts once
-        run: uv build --out-dir candidate/dist
+        run: >-
+          uv build --python "$PYTHON_VERSION" --out-dir candidate/dist --require-hashes
+          --build-constraints "${{ runner.temp }}/dependency-audit/build-candidate.txt"
       - name: Record candidate commit, tree, version, and SHA256 digests
         run: >-
           uv run python scripts/ci/candidate.py create candidate
