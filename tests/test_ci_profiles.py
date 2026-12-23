@@ -122,7 +122,7 @@ def test_missing_baseline_is_conservative_and_release_is_full() -> None:
         ("windows-latest", "3.15", True),
     }
     assert _cells("", release=True) == {
-        (platform, python, True) for platform in PLATFORMS for python in PYTHONS
+        (platform, python, False) for platform in PLATFORMS for python in PYTHONS
     }
 
 

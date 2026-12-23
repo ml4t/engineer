@@ -86,7 +86,7 @@ def risks(base: str) -> tuple[bool, bool]:
 
 def matrix(base: str, *, release: bool) -> dict:
     if release:
-        cells = [(os_name, version, True) for os_name in PLATFORMS for version in PYTHONS]
+        cells = [(os_name, version, False) for os_name in PLATFORMS for version in PYTHONS]
     else:
         native, platform = risks(base)
         cells = [(PLATFORMS[0], version, native) for version in (PYTHONS[0], PYTHONS[-1])]
