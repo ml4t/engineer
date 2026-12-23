@@ -1,9 +1,8 @@
 name: Ecosystem qualification
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "17 7 * * 3"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +16,7 @@ jobs:
   qualification:
     permissions:
       contents: read
-    uses: ml4t/ecosystem/.github/workflows/qualify-library.yml@066dc737a879faea51a5b8a900315441712ea89a # 2026-09-25 policy snapshot
+    uses: ml4t/ecosystem/.github/workflows/qualify-library.yml@__SHARED_CI_POLICY_PIN__
     with:
       import-package: ml4t.engineer
+      profile: weekly

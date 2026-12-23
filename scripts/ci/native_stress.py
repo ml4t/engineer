@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
-from pathlib import Path
-
-import yaml
 
 MACD = [
     "tests/features/momentum/test_momentum_numba_coverage.py::TestMACDNumbaDirectCoverage",
@@ -31,13 +27,8 @@ def _run(nodes: list[str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--matrix", action="store_true")
     parser.add_argument("--repetitions", type=int, default=10)
     args = parser.parse_args()
-    if args.matrix:
-        workflow = yaml.load(Path(".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
-        print("matrix=" + json.dumps(workflow["jobs"]["test"]["strategy"]["matrix"]))
-        return
     if args.repetitions < 1:
         parser.error("repetitions must be positive")
     for iteration in range(args.repetitions):

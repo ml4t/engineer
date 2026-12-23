@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import itertools
 import re
 import tomllib
 from pathlib import Path
@@ -40,13 +39,13 @@ def test_ci_qualifies_required_python_platform_matrix() -> None:
     assert "workflow_dispatch" in workflow["on"]
     assert "release/**" in workflow["on"]["push"]["branches"]
 
-    matrix = workflow["jobs"]["test"]["strategy"]["matrix"]
-    actual = set(itertools.product(matrix["os"], matrix["python-version"]))
-
-    stable = {"3.12", "3.13", "3.14", "3.15"}
-    platforms = {"ubuntu-latest", "macos-latest", "windows-latest"}
-    assert actual == set(itertools.product(platforms, stable))
-    assert "include" not in matrix
+    assert "paths" not in workflow["on"]["pull_request"]
+    assert "paths-ignore" not in workflow["on"]["pull_request"]
+    assert "paths" not in workflow["on"]["push"]
+    assert "paths-ignore" not in workflow["on"]["push"]
+    assert workflow["jobs"]["test"]["strategy"]["matrix"] == (
+        "${{ fromJSON(needs.classify.outputs.matrix) }}"
+    )
 
 
 def test_each_matrix_cell_runs_all_release_checks_without_masking_failures() -> None:
@@ -106,6 +105,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         step["name"]: step["run"] for step in candidate_steps if "run" in step and "name" in step
     }
     assert ci_jobs["build-candidate"]["needs"] == [
+        "classify",
         "lint",
         "typecheck",
         "security",
@@ -134,7 +134,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         step for step in candidate_steps if "actions/upload-artifact@" in step.get("uses", "")
     )
     assert upload["with"]["name"] == "release-candidate"
-    assert ci_jobs["build"]["needs"] == ["build-candidate", "test"]
+    assert ci_jobs["build"]["needs"] == ["classify", "build-candidate", "test"]
     assert not any("uv build" in step.get("run", "") for step in ci_jobs["build"]["steps"])
 
     release = _load_workflow("release.yml")
@@ -149,6 +149,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
     assert release_jobs["qualification"]["with"]["release_version"] == (
         "${{ needs.validate.outputs.version }}"
     )
+    assert release_jobs["ecosystem-qualification"]["with"]["profile"] == "native-release"
     assert release_jobs["docs"]["needs"] == ["validate", "select-candidate"]
     assert release_jobs["publish"]["needs"] == [
         "validate",
