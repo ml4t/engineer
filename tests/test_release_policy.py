@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import itertools
 import re
 import tomllib
 from pathlib import Path
@@ -40,13 +39,13 @@ def test_ci_qualifies_required_python_platform_matrix() -> None:
     assert "workflow_dispatch" in workflow["on"]
     assert "release/**" in workflow["on"]["push"]["branches"]
 
-    matrix = workflow["jobs"]["test"]["strategy"]["matrix"]
-    actual = set(itertools.product(matrix["os"], matrix["python-version"]))
-
-    stable = {"3.12", "3.13", "3.14", "3.15"}
-    platforms = {"ubuntu-latest", "macos-latest", "windows-latest"}
-    assert actual == set(itertools.product(platforms, stable))
-    assert "include" not in matrix
+    assert "paths" not in workflow["on"]["pull_request"]
+    assert "paths-ignore" not in workflow["on"]["pull_request"]
+    assert "paths" not in workflow["on"]["push"]
+    assert "paths-ignore" not in workflow["on"]["push"]
+    assert workflow["jobs"]["test"]["strategy"]["matrix"] == (
+        "${{ fromJSON(needs.classify.outputs.matrix) }}"
+    )
 
 
 def test_each_matrix_cell_runs_all_release_checks_without_masking_failures() -> None:
@@ -106,6 +105,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         step["name"]: step["run"] for step in candidate_steps if "run" in step and "name" in step
     }
     assert ci_jobs["build-candidate"]["needs"] == [
+        "classify",
         "lint",
         "typecheck",
         "security",
@@ -113,7 +113,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         "documentation",
     ]
     assert candidate_commands["Build source and wheel artifacts once"] == (
-        "uv build --out-dir candidate/dist"
+        'uv build --python "$PYTHON_VERSION" --out-dir candidate/dist --require-hashes --build-constraints "${{ runner.temp }}/dependency-audit/build-candidate.txt"'
     )
     version_step = next(
         step for step in candidate_steps if step.get("name") == "Set release candidate version"
@@ -134,7 +134,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
         step for step in candidate_steps if "actions/upload-artifact@" in step.get("uses", "")
     )
     assert upload["with"]["name"] == "release-candidate"
-    assert ci_jobs["build"]["needs"] == ["build-candidate", "test"]
+    assert ci_jobs["build"]["needs"] == ["classify", "build-candidate", "test"]
     assert not any("uv build" in step.get("run", "") for step in ci_jobs["build"]["steps"])
 
     release = _load_workflow("release.yml")
@@ -149,6 +149,7 @@ def test_release_publishes_only_the_qualified_artifact() -> None:
     assert release_jobs["qualification"]["with"]["release_version"] == (
         "${{ needs.validate.outputs.version }}"
     )
+    assert release_jobs["ecosystem-qualification"]["with"]["profile"] == "native-release"
     assert release_jobs["docs"]["needs"] == ["validate", "select-candidate"]
     assert release_jobs["publish"]["needs"] == [
         "validate",
@@ -228,14 +229,16 @@ def test_ci_audits_core_and_complete_locked_environments() -> None:
     steps = _load_workflow("ci.yml")["jobs"]["security"]["steps"]
     commands = {step["name"]: step["run"] for step in steps if "run" in step and "name" in step}
 
-    export = commands["Export locked environments"]
-    assert "--no-dev --no-emit-project" in export
-    assert "--all-extras --all-groups --no-emit-project" in export
-
     audit = commands["Audit runtime and contributor environments"]
-    assert audit.count("python -m pip_audit") == 2
-    assert "core.txt" in audit
-    assert "complete.txt" in audit
+    assert "python scripts/ci/dependency_audit.py" in audit
+    assert '--baseline-sha "$BASELINE_SHA"' in audit
+    assert '--release-version "$RELEASE_VERSION"' in audit
+    assert "--evaluator .ecosystem/scripts/dependency_audit.py" in audit
+    step = next(
+        step for step in steps if step.get("name") == "Retain unfiltered dependency audit evidence"
+    )
+    assert step["if"] == "always()"
+    assert step["with"]["if-no-files-found"] == "error"
 
 
 def test_core_dependency_requires_published_time_contract_v2() -> None:
